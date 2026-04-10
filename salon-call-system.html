@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ご来店受付</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=Noto+Serif+JP:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #f5f0eb;
+    --warm-white: #faf8f5;
+    --charcoal: #2a2420;
+    --mocha: #7c5c4a;
+    --blush: #d4a090;
+    --gold: #b8966a;
+    --light-gold: #e8d5b7;
+    --shadow: rgba(42, 36, 32, 0.12);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Noto Serif JP', serif;
+    background: var(--cream);
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    overflow-x: hidden; position: relative;
+  }
+  body::before {
+    content: ''; position: fixed; top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background:
+      radial-gradient(ellipse at 30% 20%, rgba(212,160,144,0.15) 0%, transparent 50%),
+      radial-gradient(ellipse at 70% 80%, rgba(184,150,106,0.12) 0%, transparent 50%);
+    pointer-events: none;
+  }
+  body::after {
+    content: ''; position: fixed; inset: 0;
+    background-image: repeating-linear-gradient(
+      0deg, transparent, transparent 60px,
+      rgba(184,150,106,0.04) 60px, rgba(184,150,106,0.04) 61px
+    );
+    pointer-events: none;
+  }
+  .container {
+    position: relative; z-index: 1;
+    width: 100%; max-width: 700px;
+    padding: 40px 24px 60px; text-align: center;
+  }
+  .header { margin-bottom: 44px; animation: fadeDown 0.8s ease forwards; }
+  .salon-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 12px; font-weight: 400;
+    letter-spacing: 0.5em; color: var(--gold);
+    text-transform: uppercase; margin-bottom: 14px;
+  }
+  .title {
+    font-size: 26px; font-weight: 300;
+    color: var(--charcoal); letter-spacing: 0.15em;
+    line-height: 1.6; margin-bottom: 8px;
+  }
+  .subtitle {
+    font-size: 13px; font-weight: 300;
+    color: var(--mocha); letter-spacing: 0.08em; opacity: 0.75;
+  }
+  .divider {
+    display: flex; align-items: center;
+    gap: 12px; margin: 22px auto; max-width: 180px;
+  }
+  .divider::before, .divider::after { content: ''; flex: 1; height: 1px; }
+  .divider::before { background: linear-gradient(to right, transparent, var(--gold)); }
+  .divider::after  { background: linear-gradient(to left, transparent, var(--gold)); }
+  .divider-diamond { width: 5px; height: 5px; background: var(--gold); transform: rotate(45deg); flex-shrink: 0; }
+
+  .stylist-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 14px; margin-bottom: 14px;
+  }
+  .stylist-card {
+    background: var(--warm-white);
+    border: 1px solid rgba(184,150,106,0.2);
+    border-radius: 4px; padding: 28px 16px 22px;
+    cursor: pointer; transition: all 0.3s ease;
+    position: relative; overflow: hidden;
+    animation: fadeUp 0.6s ease forwards; opacity: 0;
+  }
+  .stylist-card:nth-child(1) { animation-delay: 0.15s; }
+  .stylist-card:nth-child(2) { animation-delay: 0.22s; }
+  .stylist-card:nth-child(3) { animation-delay: 0.29s; }
+  .stylist-card:nth-child(4) { animation-delay: 0.36s; }
+  .stylist-card:nth-child(5) { animation-delay: 0.43s; }
+  .stylist-card:nth-child(6) { animation-delay: 0.50s; }
+  .stylist-card::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(212,160,144,0.08), rgba(184,150,106,0.08));
+    opacity: 0; transition: opacity 0.3s ease;
+  }
+  .stylist-card:hover { border-color: rgba(184,150,106,0.5); transform: translateY(-3px); box-shadow: 0 10px 36px var(--shadow); }
+  .stylist-card:hover::before { opacity: 1; }
+  .stylist-card:active { transform: translateY(0); }
+  .stylist-card.calling {
+    border-color: var(--gold);
+    background: linear-gradient(135deg, #fdf9f4, #faf4ec);
+    animation: pulse-border 1.5s ease infinite !important; opacity: 1;
+  }
+  .stylist-card.sending { pointer-events: none; opacity: 0.6; }
+  .call-indicator {
+    position: absolute; top: 10px; right: 10px;
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--gold); opacity: 0; transition: opacity 0.3s ease;
+  }
+  .stylist-card.calling .call-indicator { opacity: 1; animation: blink 1s ease infinite; }
+  .stylist-avatar {
+    width: 54px; height: 54px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--light-gold), var(--blush));
+    margin: 0 auto 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px; color: white; font-weight: 600;
+    position: relative; z-index: 1; transition: transform 0.3s ease;
+  }
+  .stylist-card:hover .stylist-avatar { transform: scale(1.06); }
+  .stylist-name { font-size: 14px; font-weight: 400; color: var(--charcoal); letter-spacing: 0.1em; margin-bottom: 4px; position: relative; z-index: 1; }
+  .stylist-role { font-size: 10px; color: var(--mocha); letter-spacing: 0.14em; opacity: 0.65; position: relative; z-index: 1; }
+  .no-webhook-badge {
+    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+    font-size: 9px; color: var(--blush); letter-spacing: 0.06em; opacity: 0.8; white-space: nowrap;
+  }
+
+  /* モーダル */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(42,36,32,0.5); backdrop-filter: blur(4px);
+    z-index: 100; display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+  }
+  .modal-overlay.active { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--warm-white); border-radius: 6px;
+    padding: 48px 40px; text-align: center;
+    max-width: 360px; width: 90%;
+    transform: translateY(20px) scale(0.96);
+    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative; overflow: hidden;
+  }
+  .modal-overlay.active .modal { transform: translateY(0) scale(1); }
+  .modal::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0;
+    height: 3px; background: linear-gradient(to right, var(--blush), var(--gold));
+  }
+  .modal-icon {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--light-gold), var(--blush));
+    margin: 0 auto 20px; display: flex; align-items: center; justify-content: center;
+  }
+  .modal-icon svg { width: 28px; height: 28px; fill: white; }
+  .modal-title { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 600; color: var(--charcoal); letter-spacing: 0.05em; margin-bottom: 8px; }
+  .modal-stylist { font-size: 17px; font-weight: 400; color: var(--mocha); letter-spacing: 0.12em; margin-bottom: 12px; }
+  .modal-message { font-size: 13px; color: var(--charcoal); opacity: 0.6; letter-spacing: 0.05em; line-height: 1.9; margin-bottom: 16px; }
+  .modal-status { font-size: 11px; color: var(--gold); letter-spacing: 0.08em; margin-bottom: 24px; min-height: 16px; }
+  .modal-btn {
+    background: linear-gradient(135deg, var(--mocha), var(--charcoal));
+    color: var(--cream); border: none; padding: 14px 40px;
+    font-family: 'Noto Serif JP', serif; font-size: 13px; letter-spacing: 0.15em;
+    cursor: pointer; border-radius: 2px; transition: all 0.3s ease;
+  }
+  .modal-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(124,92,74,0.3); }
+
+  .footer { margin-top: 28px; font-size: 11px; color: var(--mocha); letter-spacing: 0.08em; animation: fadeUp 1s ease 0.6s forwards; opacity: 0; }
+
+  /* 設定ボタン */
+  .settings-btn {
+    position: fixed; bottom: 20px; right: 20px;
+    width: 40px; height: 40px; background: var(--warm-white);
+    border: 1px solid rgba(184,150,106,0.3); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; z-index: 50; transition: all 0.3s ease;
+  }
+  .settings-btn:hover { border-color: var(--gold); box-shadow: 0 2px 12px var(--shadow); }
+  .settings-btn svg { width: 16px; height: 16px; stroke: var(--mocha); fill: none; stroke-width: 1.5; }
+
+  /* 設定パネル */
+  .settings-panel {
+    position: fixed; bottom: 70px; right: 20px;
+    background: var(--warm-white); border: 1px solid rgba(184,150,106,0.25);
+    border-radius: 6px; padding: 22px; width: 340px;
+    z-index: 50; box-shadow: 0 8px 32px var(--shadow);
+    display: none; max-height: 80vh; overflow-y: auto;
+  }
+  .settings-panel.open { display: block; animation: fadeUp 0.3s ease; }
+  .settings-title { font-size: 10px; letter-spacing: 0.25em; color: var(--gold); text-transform: uppercase; margin-bottom: 16px; }
+  .setting-item { margin-bottom: 14px; }
+  .setting-label { font-size: 11px; color: var(--mocha); letter-spacing: 0.06em; margin-bottom: 5px; }
+  .setting-input {
+    width: 100%; padding: 8px 12px;
+    border: 1px solid rgba(184,150,106,0.3); border-radius: 2px;
+    background: var(--cream); font-family: 'Noto Serif JP', serif;
+    font-size: 12px; color: var(--charcoal); outline: none; transition: border-color 0.2s ease;
+  }
+  .setting-input:focus { border-color: var(--gold); }
+  .setting-note { font-size: 10px; color: var(--mocha); opacity: 0.65; margin-top: 6px; line-height: 1.7; letter-spacing: 0.03em; }
+  .setting-note a { color: var(--gold); text-decoration: underline; }
+
+  /* スタイリスト個別設定 */
+  .stylist-settings { margin-bottom: 14px; }
+  .stylist-settings-title {
+    font-size: 11px; color: var(--mocha); letter-spacing: 0.06em;
+    margin-bottom: 10px; padding-bottom: 6px;
+    border-bottom: 1px solid rgba(184,150,106,0.2);
+  }
+  .stylist-row {
+    background: var(--cream); border-radius: 3px;
+    padding: 12px; margin-bottom: 8px;
+    border: 1px solid rgba(184,150,106,0.15);
+  }
+  .stylist-row-name {
+    font-size: 12px; color: var(--charcoal);
+    letter-spacing: 0.08em; margin-bottom: 8px; font-weight: 400;
+  }
+  .stylist-row input {
+    width: 100%; padding: 7px 10px;
+    border: 1px solid rgba(184,150,106,0.25); border-radius: 2px;
+    background: var(--warm-white); font-family: 'Noto Serif JP', serif;
+    font-size: 11px; color: var(--charcoal); outline: none;
+    transition: border-color 0.2s ease; margin-bottom: 4px;
+  }
+  .stylist-row input:focus { border-color: var(--gold); }
+  .stylist-row input:last-child { margin-bottom: 0; }
+  .webhook-status {
+    font-size: 10px; margin-top: 4px; letter-spacing: 0.04em;
+  }
+  .webhook-status.set { color: #7aaa7a; }
+  .webhook-status.unset { color: var(--blush); }
+
+  .add-stylist-btn {
+    width: 100%; padding: 9px; margin-bottom: 12px;
+    background: transparent; color: var(--mocha);
+    border: 1px dashed rgba(184,150,106,0.4); border-radius: 2px;
+    font-family: 'Noto Serif JP', serif; font-size: 11px;
+    letter-spacing: 0.1em; cursor: pointer; transition: all 0.2s ease;
+  }
+  .add-stylist-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+  .remove-btn {
+    float: right; background: none; border: none;
+    color: var(--blush); font-size: 14px; cursor: pointer;
+    line-height: 1; opacity: 0.6; transition: opacity 0.2s;
+  }
+  .remove-btn:hover { opacity: 1; }
+
+  .save-btn {
+    width: 100%; margin-top: 6px; padding: 10px;
+    background: var(--mocha); color: var(--cream); border: none;
+    border-radius: 2px; font-family: 'Noto Serif JP', serif;
+    font-size: 12px; letter-spacing: 0.1em; cursor: pointer; transition: background 0.2s ease;
+  }
+  .save-btn:hover { background: var(--charcoal); }
+
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeUp   { from { opacity: 0; transform: translateY(16px);  } to { opacity: 1; transform: translateY(0); } }
+  @keyframes pulse-border {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(184,150,106,0.4); }
+    50%       { box-shadow: 0 0 0 6px rgba(184,150,106,0); }
+  }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  @media (max-width: 520px) {
+    .stylist-grid { grid-template-columns: repeat(2, 1fr); }
+    .title { font-size: 21px; }
+    .settings-panel { width: calc(100vw - 32px); right: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <p class="salon-name" id="salonNameDisplay">Atelier</p>
+    <h1 class="title">ご来店ありがとうございます</h1>
+    <p class="subtitle">担当スタイリストをお選びください</p>
+    <div class="divider"><div class="divider-diamond"></div></div>
+  </div>
+  <div class="stylist-grid" id="stylistGrid"></div>
+  <p class="footer">ボタンを押すと担当者が参ります</p>
+</div>
+
+<!-- モーダル -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+    </div>
+    <p class="modal-title">お呼び出ししました</p>
+    <p class="modal-stylist" id="modalStylistName"></p>
+    <p class="modal-message">まもなくお迎えに参ります。<br>どうぞそのままお待ちください。</p>
+    <p class="modal-status" id="modalStatus"></p>
+    <button class="modal-btn" onclick="closeModal()">閉じる</button>
+  </div>
+</div>
+
+<!-- 設定ボタン -->
+<div class="settings-btn" onclick="toggleSettings()" title="設定">
+  <svg viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="3"/>
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+  </svg>
+</div>
+
+<!-- 設定パネル -->
+<div class="settings-panel" id="settingsPanel">
+  <p class="settings-title">⚙ 設定</p>
+
+  <div class="setting-item">
+    <p class="setting-label">サロン名</p>
+    <input type="text" class="setting-input" id="salonNameInput" placeholder="例：Atelier">
+  </div>
+
+  <div class="stylist-settings">
+    <p class="stylist-settings-title">スタイリスト設定（最大6名）</p>
+    <div id="stylistRows"></div>
+    <button class="add-stylist-btn" onclick="addStylistRow()">＋ スタイリストを追加</button>
+    <p class="setting-note">
+      Webhook URLは各スタイリスト専用チャンネルで発行してください。<br>
+      <a href="https://api.slack.com/apps" target="_blank">Slack App設定ページ →</a>
+    </p>
+  </div>
+
+  <button class="save-btn" onclick="saveSettings()">保存する</button>
+</div>
+
+<script>
+  const DEFAULT_STYLISTS = [
+    { name: '田中', role: 'Top Stylist', webhook: '' },
+    { name: '鈴木', role: 'Stylist',     webhook: '' },
+    { name: '佐藤', role: 'Stylist',     webhook: '' },
+    { name: '伊藤', role: 'Stylist',     webhook: '' },
+    { name: '渡辺', role: 'Art Director',webhook: '' },
+    { name: '山本', role: 'Stylist',     webhook: '' },
+  ];
+
+  let stylists  = JSON.parse(localStorage.getItem('stylists') || 'null') || DEFAULT_STYLISTS;
+  let salonName = localStorage.getItem('salonName') || 'Atelier';
+  let callingCard = null;
+
+  /* ---- メイン画面 ---- */
+  function renderStylists() {
+    document.getElementById('salonNameDisplay').textContent = salonName;
+    const grid = document.getElementById('stylistGrid');
+    grid.innerHTML = '';
+    stylists.forEach((s, i) => {
+      const card = document.createElement('div');
+      card.className = 'stylist-card';
+      card.id = `card-${i}`;
+      card.onclick = () => callStylist(s, card);
+      card.innerHTML = `
+        <div class="call-indicator"></div>
+        <div class="stylist-avatar">${s.name.charAt(0)}</div>
+        <p class="stylist-name">${s.name}</p>
+        <p class="stylist-role">${s.role || 'Stylist'}</p>
+        ${!s.webhook ? '<p class="no-webhook-badge">未設定</p>' : ''}
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  async function callStylist(stylist, card) {
+    if (card.classList.contains('calling') || card.classList.contains('sending')) return;
+    card.classList.add('sending');
+
+    let statusMsg = '';
+    if (stylist.webhook) {
+      try {
+        await sendSlack(stylist.name, stylist.webhook);
+        statusMsg = '✓ Slackに通知しました';
+      } catch(e) {
+        statusMsg = '⚠ Slack通知に失敗しました（URLをご確認ください）';
+      }
+    } else {
+      statusMsg = '※ Webhook未設定（デモモード）';
+    }
+
+    card.classList.remove('sending');
+    if (callingCard) callingCard.classList.remove('calling');
+    card.classList.add('calling');
+    callingCard = card;
+
+    document.getElementById('modalStylistName').textContent = stylist.name + ' スタイリスト';
+    document.getElementById('modalStatus').textContent = statusMsg;
+    document.getElementById('modalOverlay').classList.add('active');
+  }
+
+  async function sendSlack(stylistName, webhookUrl) {
+    const payload = {
+      text: `🪭 *来店通知*\n*${stylistName} スタイリスト* へ\nお客様がご来店されています。フロントまでお越しください。`
+    };
+    const res = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('Slack error');
+  }
+
+  /* ---- モーダル ---- */
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('active');
+    setTimeout(() => {
+      if (callingCard) { callingCard.classList.remove('calling'); callingCard = null; }
+    }, 300);
+  }
+  document.getElementById('modalOverlay').addEventListener('click', e => {
+    if (e.target === document.getElementById('modalOverlay')) closeModal();
+  });
+
+  /* ---- 設定パネル ---- */
+  function toggleSettings() {
+    const panel = document.getElementById('settingsPanel');
+    panel.classList.toggle('open');
+    if (panel.classList.contains('open')) renderSettingsRows();
+  }
+
+  function renderSettingsRows() {
+    document.getElementById('salonNameInput').value = salonName;
+    const container = document.getElementById('stylistRows');
+    container.innerHTML = '';
+    stylists.forEach((s, i) => addStylistRow(s, i));
+  }
+
+  function addStylistRow(data = {}, index = null) {
+    const container = document.getElementById('stylistRows');
+    if (container.children.length >= 6) return;
+
+    const row = document.createElement('div');
+    row.className = 'stylist-row';
+    const idx = index !== null ? index : container.children.length;
+    const hasWebhook = data.webhook && data.webhook.length > 0;
+
+    row.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <p class="stylist-row-name">スタイリスト ${idx + 1}</p>
+        <button class="remove-btn" onclick="removeRow(this)">✕</button>
+      </div>
+      <input type="text" placeholder="名前（例：田中）" value="${data.name || ''}" data-field="name">
+      <input type="text" placeholder="役職（例：Stylist）" value="${data.role || ''}" data-field="role">
+      <input type="text" placeholder="Webhook URL（https://hooks.slack.com/...）" value="${data.webhook || ''}" data-field="webhook">
+      <p class="webhook-status ${hasWebhook ? 'set' : 'unset'}">
+        ${hasWebhook ? '✓ Webhook設定済み' : '未設定（デモモードで動作）'}
+      </p>
+    `;
+
+    // Webhookの入力でステータスをリアルタイム更新
+    const webhookInput = row.querySelector('[data-field="webhook"]');
+    const statusEl = row.querySelector('.webhook-status');
+    webhookInput.addEventListener('input', () => {
+      const val = webhookInput.value.trim();
+      const ok = val.startsWith('https://hooks.slack.com/');
+      statusEl.textContent = ok ? '✓ Webhook設定済み' : (val ? '⚠ URLの形式を確認してください' : '未設定（デモモードで動作）');
+      statusEl.className = 'webhook-status ' + (ok ? 'set' : 'unset');
+    });
+
+    container.appendChild(row);
+  }
+
+  function removeRow(btn) {
+    btn.closest('.stylist-row').remove();
+  }
+
+  function saveSettings() {
+    salonName = document.getElementById('salonNameInput').value.trim() || 'Atelier';
+    const rows = document.querySelectorAll('.stylist-row');
+    stylists = Array.from(rows).map(row => ({
+      name:    row.querySelector('[data-field="name"]').value.trim(),
+      role:    row.querySelector('[data-field="role"]').value.trim() || 'Stylist',
+      webhook: row.querySelector('[data-field="webhook"]').value.trim(),
+    })).filter(s => s.name);
+
+    localStorage.setItem('salonName', salonName);
+    localStorage.setItem('stylists',  JSON.stringify(stylists));
+    renderStylists();
+    document.getElementById('settingsPanel').classList.remove('open');
+  }
+
+  renderStylists();
+</script>
+</body>
+</html>
